@@ -1,0 +1,6 @@
+condition,angle,scale_percent,blur_sigma,noise,base_seed,n,knn,svm,forest,mlp
+original,0,100,0,0,42,360,355,348,345,350
+clockwise,15,100,0,0,42,360,323,277,287,274
+shrink,0,80,0,0,42,360,271,117,258,180
+blur,0,100,0.8,0,42,360,336,266,237,292
+noise,0,100,0,4,42,360,353,338,322,328
