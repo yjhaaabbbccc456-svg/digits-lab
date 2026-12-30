@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080e17">
+<title>Digits Lab · 手写数字实验室</title>
+<style>
+:root{color-scheme:dark;--bg:#080e17;--card:#101b29;--line:#263748;--a:#61f2d2;--b:#82b7ff;--sub:#a0b5c9;--warm:#ffac74;--mono:"SFMono-Regular",Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 40% -15%,#132c36 0,transparent 54%),var(--bg);min-height:100vh;color:#e8f3ff;font:14px/1.55 "Segoe UI","Microsoft YaHei","Noto Sans CJK SC",sans-serif}
+button,select,input{font:inherit;color:inherit;accent-color:var(--a)}
+button,select{cursor:pointer;border:1px solid var(--line);padding:7px 12px;border-radius:8px;background:#172434;transition:background .17s,border-color .17s}
+button:hover:not(:disabled),select:hover{background:#23364a;border-color:#567b91}
+button:disabled{cursor:default;opacity:.44}
+button:focus-visible,select:focus-visible,input:focus-visible,canvas:focus-visible{outline:2px solid var(--warm);outline-offset:2px}
+button[aria-pressed=true],button.on{color:var(--a);background:#123c3c;border-color:#277368}
+button.primary{background:var(--a);color:#042923;border-color:var(--a);font-weight:700}
+button.primary:hover:not(:disabled){background:#9affea;border-color:#9affea}
+[hidden]{display:none!important}button,select{min-width:0}small,.muted{color:var(--sub);font-size:12px}
+a{color:var(--a);text-underline-offset:3px}p,h1,h2,h3{margin:0}h1{font-size:24px;letter-spacing:.05em}h2{font-size:17px}h3{font-size:14px;font-weight:600}
+.flex,.row,.buttons,.brand,.tabs,.cluster{display:flex;align-items:center;gap:8px}.row{justify-content:space-between}.cluster{flex-wrap:wrap}
+.wrap{width:min(1510px,95%);margin:auto}header{background:#0b131fdd;border-bottom:1px solid var(--line)}
+header .wrap{min-height:66px;gap:20px}.brand{font:700 21px var(--mono);letter-spacing:-1px;color:#fff;white-space:nowrap}.brand svg{width:34px;height:36px}
+header nav{margin-right:auto}header nav button,header .buttons button,.link{background:none;border-color:transparent;color:#b5c8d8}
+header nav button{font-size:15px;padding:7px 16px;white-space:nowrap}
+#full{border-color:#425266;color:#f0f4fc}.bar{padding:19px 0;gap:14px}.bar .muted{font-size:13px}.bar button,.bar select{font-size:13px}
+.stats{font:12px var(--mono);color:var(--a);display:inline-flex;align-items:center;gap:8px}
+.stats:before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--a);box-shadow:0 0 9px #46ffd7}
+.layout{display:grid;grid-template-columns:minmax(275px,.92fr) minmax(375px,1.52fr) minmax(280px,1fr);gap:15px;align-items:stretch}
+.panel{background:linear-gradient(155deg,#122030,#0e1724);border:1px solid var(--line);border-radius:16px;padding:18px;min-width:0;box-shadow:0 7px 20px #02060a29}
+.panel>.row:first-child{min-height:29px}.tag{color:var(--a);font:12px var(--mono);letter-spacing:.08em}
+.tabs{border-radius:9px;padding:3px;background:#091320;border:1px solid #233549;gap:2px}
+.tabs button{font-size:13px;flex:1;padding:6px 1px;border-radius:6px;white-space:nowrap;background:none;border-color:transparent;color:#adc0d1}
+.tabs button[aria-pressed=true]{background:#1b3541;color:#90ffe6;border-color:#2a4956;font-weight:600}
+.inputPane,.scope,.predict{display:flex;flex-direction:column;gap:13px}
+.inputPane .pad{position:relative;margin:auto;width:min(100%,326px);background:#070e18;border-radius:12px;overflow:hidden;border:1px solid #304458}
+canvas{display:block;max-width:100%}#board{width:100%;aspect-ratio:1;touch-action:none;cursor:crosshair}#board.grab,#diagram.grab{cursor:grab;touch-action:none}
+#padHint{pointer-events:none;position:absolute;inset:0;display:grid;place-content:center;color:#88a2b9;font-size:15px}
+#thumb{width:67px;border-radius:5px;flex-shrink:0}
+.inputPane .buttons{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}.inputPane .buttons button{padding:7px 1px;font-size:13px}
+#process{font-size:13px;width:100%}.mini{margin-top:auto;justify-content:flex-start;gap:13px}
+#matrixInfo{font:13px/1.55 var(--mono);color:#b7e6f5}
+.scope{position:relative}.scope .tabs button{font-size:13px}
+#plot{background:radial-gradient(ellipse,#122a3a88,#08121f 75%);border:1px solid #253748;border-radius:12px;position:relative;overflow:hidden}
+#diagram{width:100%;height:clamp(300px,36vh,420px)}
+.scope .row select{max-width:54%;font-size:13px}.screenTitle{font-size:13px;color:#d2e5fa;margin:0 2px}
+#controls{display:grid;gap:9px}.note{font-size:13px;color:var(--sub);line-height:1.7}
+#notes{margin-top:auto;padding-top:10px;border-top:1px solid var(--line)}
+#controls button,#controls select{font-size:13px;padding:6px 10px}
+#controls input[type=range]{min-width:0;width:100%;margin:0}#controls .row>button{flex-shrink:0}#controls #epoch{flex:1}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.grid2 label{font-size:12px;color:var(--sub);display:flex;justify-content:space-between}
+.live{color:var(--a);font-family:var(--mono)}
+.models{display:grid;gap:7px}
+.model{display:grid;align-items:center;gap:8px;width:100%;padding:9px 10px;grid-template-columns:37px 1fr auto;background:#131f2e;text-align:left;line-height:1.42}
+button.model[aria-pressed=true]{background:color-mix(in srgb,var(--t) 8%,#101b29);border-color:var(--t);color:white}
+.model .digit{font:600 27px var(--mono);text-align:center;color:var(--t);border-radius:7px;background:#080f1b;padding:5px 0}
+.model strong{font-size:14px;font-weight:600;display:block}.model small{font-size:11px}
+.metric{font:600 15px var(--mono);color:var(--t);text-align:right}.model i{display:block;height:3px;border-radius:2px;background:var(--t);margin-top:4px}
+#agree{font-size:12px;color:var(--a)}.predict h3{font-size:13px}
+#prob{margin-top:5px;display:grid;grid-template-columns:repeat(10,1fr);gap:5px}
+.probCol{font:12px var(--mono);color:#9db2c7;text-align:center;cursor:help}
+.probCol div{border-radius:4px;background:#0a1320;height:96px;display:flex;align-items:end;margin-bottom:6px}
+.probCol i{display:block;border-radius:4px 4px 1px 1px;width:100%;background:var(--paint);transition:height .28s ease;opacity:.52}
+.probCol.active{color:var(--paint);font-weight:bold}.probCol.active i{opacity:1}
+.probCol:hover i{opacity:1}
+#probBox{margin-top:auto;border-top:1px solid var(--line);padding-top:13px}
+#probText{font:12px var(--mono);color:var(--paint);white-space:nowrap}
+#gaugeNote{font-size:12px;line-height:1.65;min-height:40px}
+#challenge{border:1px solid #28655f;background:#0f292e;margin-bottom:14px;border-radius:12px;padding:14px 18px}
+#challenge .cluster{gap:5px}#labels button{width:36px;font:600 16px var(--mono);padding:9px 0}#labels{display:flex;flex-wrap:wrap;gap:5px}
+#score{color:var(--a);font-weight:600}#outcome{margin-top:9px}
+.statusLine{margin:14px 0;gap:10px;font-size:13px;color:var(--sub)}.statusLine button{padding:5px 10px;font-size:13px}
+#sample{max-width:200px}.warning{color:var(--warm)}.foot{color:#879fb5;font-size:12px;padding:0 0 20px}
+dialog{background:#101b29;color:#e6f2ff;border:1px solid #385167;border-radius:16px;padding:20px;width:min(95vw,830px);max-height:90vh;overscroll-behavior:contain}
+dialog::backdrop{background:#020710c7}dialog .top{padding-bottom:15px}dialog p{line-height:1.8;margin:9px 0;color:#bdcddd}dialog a{font-weight:bold}
+.cases{display:grid;grid-template-columns:repeat(auto-fit,minmax(142px,1fr));gap:8px}
+.cases button{display:grid;gap:5px;justify-items:center;padding:10px 3px}.cases canvas{width:65px}
+.weights{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px;margin:14px 0}
+.weights div{display:grid;place-content:center;padding:7px 0;border-radius:6px;text-align:center;font:13px var(--mono)}
+.nearby{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.nearby canvas{margin:8px auto;width:min(100%,190px)}
+.nearby div{text-align:center}#splash{position:fixed;z-index:10;inset:0;background:#03070e;overflow:hidden}
+#film{width:100%;height:100%;position:absolute;inset:0}#transport{position:absolute;inset:18px 3% auto;display:flex;justify-content:space-between;align-items:center;gap:12px}
+#transport span{font:12px var(--mono);letter-spacing:.08em;color:#b4cedc}#transport button{font-size:13px;background:#121e2ed9}
+#filmProgress{position:absolute;bottom:0;left:0;height:3px;background:var(--a);width:0}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);border-radius:8px;background:#cafdf2;color:#082633;padding:9px 18px;z-index:20;pointer-events:none}
+@media(min-width:1580px){body{font-size:16px}.panel{padding:23px}.model strong,.tabs button,#controls button,.note{font-size:15px}#diagram{height:415px}}
+@media(max-width:1130px){.wrap{width:97%}.layout{gap:9px;grid-template-columns:27fr 43fr 30fr}.panel{padding:12px}.model{padding:8px 6px;gap:5px}.metric{font-size:13px}.scope .tabs button{font-size:12px}.bar .muted{font-size:12px}#controls button{padding:6px 7px}.brand{font-size:19px}header .wrap{gap:10px}.inputPane .buttons button{font-size:12px}}
+@media(max-width:950px){.wrap{width:94%}.layout{grid-template-columns:1fr 1fr;gap:13px}.scope{grid-column:1/-1;grid-row:2}.bar{flex-wrap:wrap}.panel{padding:16px}.predict{grid-column:2;grid-row:1}header .wrap{flex-wrap:wrap;padding:10px 0}header nav button{padding:6px 9px;font-size:14px}header .buttons button{font-size:13px;padding:5px 8px}#diagram{height:350px}.statusLine{flex-wrap:wrap}#challenge{flex-wrap:wrap}}
+@media(max-width:720px){header nav{order:3;width:100%;justify-content:space-between}header nav button{flex:1}.layout{display:flex;flex-direction:column}.predict{order:2}.scope{order:3}.inputPane{order:1}.titleStatus{display:none}.bar{padding:12px 0;gap:8px}.bar h1{font-size:20px}.bar select,.bar button{padding:7px 8px;font-size:12px}
+#sample{max-width:142px}.bar .cluster{gap:5px}.panel{padding:13px}.model strong{font-size:13px}.inputPane,.scope,.predict{gap:10px}.inputPane .pad{width:min(80%,282px)}#diagram{height:290px}.mini{justify-content:center}.models{grid-template-columns:repeat(2,1fr)}.model{grid-template-columns:30px 1fr;gap:3px 7px}.model .digit{grid-row:1/3}.model .metric{grid-column:2;text-align:left}.model small{display:none}
+#transport{top:10px}#transport span{font-size:10px}#transport button{padding:6px 8px}#challenge{padding:10px}#labels{display:grid;grid-template-columns:repeat(5,1fr);width:100%}#labels button{width:100%}.weights{grid-template-columns:repeat(4,1fr)}#controls .row{flex-wrap:wrap}.statusLine .buttons{flex-wrap:wrap}.brand{font-size:17px;gap:5px}.brand svg{width:26px}.screenTitle{font-size:12px}.tabs button{font-size:12px}#toast{width:max-content;max-width:93%}}
+@media(max-width:390px){header .buttons{gap:1px}.scope .tabs button{font-size:11px}.panel{padding:10px}.bar .cluster{gap:4px}.bar button,.bar select{padding:6px}#sample{max-width:119px}.model{gap:2px 4px}.model strong{font-size:12px}#diagram{height:266px}#transport span{max-width:115px}#transport .buttons{gap:4px}.row{gap:6px}}
+@media(min-width:951px) and (max-height:800px){
+  header .wrap{min-height:49px}.brand svg{height:30px}.bar{padding:8px 0}h1{font-size:21px}
+  .panel{padding:11px}.inputPane,.scope,.predict{gap:7px}.inputPane .pad{width:min(100%,37vh)}
+  .model{padding:6px}.model .digit{padding:1px}#thumb{width:48px}.probCol div{height:72px}
+  .tabs button,#process,.inputPane .buttons button{padding-block:5px}
+  #diagram{height:clamp(223px,36vh,286px)}#controls{gap:5px}
+  #challenge{padding:6px 12px;margin-bottom:8px}#labels button{padding:6px 0}
+  #notes{padding-top:5px;font-size:12px;line-height:1.45}.statusLine{padding-block:7px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap row">
+<div class="brand"><svg viewBox="0 0 32 42" aria-hidden="true"><path d="M16 21C-16 7 17 -7 27 8C38 22 -6 22 5 35C15 48 48 35 16 21" fill="none" stroke="#61f2d2" stroke-width="4.5" stroke-linecap="round"/><circle cx="16" cy="21" r="3" fill="#fff"/></svg>Digits Lab</div>
+<nav class="flex"><button id="desk" aria-pressed="true">识别台</button><button id="battle">人机挑战</button><button id="cases">错例库</button></nav>
+<div class="buttons"><button id="intro">▷ 片头</button><button id="guide">原理</button><button id="full">⛶ 全屏</button></div>
+</div></header>
+<main class="wrap">
+<div class="bar row"><div class="flex"><h1 id="title">手写数字识别</h1><span class="titleStatus muted" id="subtitle">同一张图，四种判断</span></div>
+<div id="examples" class="cluster"><select id="sample" aria-label="测试样本"></select><button id="random">换一张</button><button id="mistake">分歧样本</button><button id="write" class="primary">＋ 手写</button></div>
+<div id="score" hidden></div></div>
+<section id="challenge" class="row" hidden><div><h3>写一个让模型犯难的数字，再揭晓答案</h3><small id="rule">每张手写图只计一次。选出你本来想写的数字。</small><p id="outcome" hidden></p></div><div id="labels"></div><div class="cluster" id="nextRound" hidden><button id="again" class="primary">下一轮</button><button id="restart">重新计分</button></div></section>
+<div class="layout">
+<section class="panel inputPane">
+<div class="row"><h2>输入图像</h2><span class="tag" id="truth"></span></div>
+<div class="tabs" id="views"><button>画板</button><button>灰度矩阵</button><button>3D 高度</button></div>
+<div class="pad"><canvas id="board" width="512" height="512" aria-label="手写画板"></canvas><div id="padHint" hidden>在此写下一个数字</div></div>
+<div class="buttons"><button id="undo">撤销</button><button id="clear">清空</button><button id="replay">回放</button><button id="restore">还原</button></div>
+<div class="mini flex"><canvas id="thumb" width="160" height="160" aria-label="当前模型输入"></canvas><div><h3 id="matrixInfo">8 × 8 · 64 维</h3><small id="padNote"></small></div></div>
+<button id="process">▷ 演示预处理</button>
+</section>
+<section class="panel scope">
+<div class="row"><h2>模型内部</h2><span class="stats">LOCAL CPU</span></div>
+<div class="tabs" id="panels"><button>神经网络</button><button>近邻</button><button>PCA</button><button>扰动</button><button>训练</button></div>
+<div class="row screenTitle"><strong id="plotTitle"></strong><span class="tag" id="plotTag"></span></div>
+<div id="plot"><canvas id="diagram" width="900" height="600" aria-label="模型计算过程"></canvas></div>
+<div id="controls"></div><p id="notes" class="note"></p>
+</section>
+<section class="panel predict">
+<div class="row"><h2>同步预测</h2><span id="agree"></span></div>
+<div class="models" id="models"></div>
+<section id="probBox"><div class="row"><h3 id="probTitle"></h3><span id="probText"></span></div><div id="prob"></div></section>
+<p class="note" id="gaugeNote"></p>
+</section>
+</div>
+<div class="row statusLine"><span id="summary"></span><div class="buttons"><button id="export">导出本次记录</button><button id="benchmark">查看测试结果</button></div></div>
+<footer class="foot">数据来自 E. Alpaydin 与 C. Kaynak 的 <a href="https://doi.org/10.24432/C50P49">UCI 手写数字数据集</a>，按 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 使用，已重新划分、归一化与着色。手写与挑战记录仅驻留在当前页面。　<a href="lab.html">原三近邻平移实验</a></footer>
+</main>
+<dialog id="modal" aria-labelledby="dialogTitle"><div class="row top"><h2 id="dialogTitle"></h2><button id="close">关闭 ×</button></div><div id="detail"></div></dialog>
+<div id="toast" role="status" hidden></div>
+<div id="splash" hidden><canvas id="film" aria-label="样本 654 的神经网络识别过程"></canvas><div id="transport"><span>DIGITS LAB　/　MLP</span><div class="buttons"><button id="pause">暂停</button><button id="skip">进入实验室 →</button></div></div><div id="filmProgress"></div></div>
+<script id="model" type="application/json">{{MODEL}}</script>
+<script id="engine">{{ENGINE}}</script>
+<script id="scene">{{SCENE}}</script>
+<script>{{UI}}</script>
+</body></html>

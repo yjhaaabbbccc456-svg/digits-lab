@@ -22,7 +22,9 @@ class ReadmeTests(unittest.TestCase):
         for name in ('shift-vote','exact-search'):
             self.assertIn('srcset="docs/motion/'+name+'.png"',readme)
             self.assertIn('src="docs/motion/'+name+'.webp"',readme)
-        self.assertEqual(readme.count('prefers-reduced-motion: reduce'),2)
+        for ext in ('png', 'webp'):
+            self.assertIn('docs/intro.'+ext, readme)
+        self.assertEqual(readme.count('prefers-reduced-motion: reduce'),3)
 
 
 @unittest.skipIf(Image is None,'安装 requirements-motion.txt 后可解码动画')
