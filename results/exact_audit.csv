@@ -1,0 +1,7 @@
+﻿fold,train,original,queries,correct,boundary_ties,compared_neighbors,index_mismatches,distance_mismatches,prediction_mismatches
+0,1437,360,3240,3188,59,9720,0,0,0
+1,1149,288,2592,2536,30,7776,0,0,0
+2,1149,288,2592,2577,55,7776,0,0,0
+3,1150,287,2583,2547,55,7749,0,0,0
+4,1150,287,2583,2524,41,7749,0,0,0
+5,1150,287,2583,2559,50,7749,0,0,0

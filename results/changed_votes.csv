@@ -1,0 +1,7 @@
+﻿id,direction,true,short_pred,exact_pred,groups,short_1_id,short_1_view,short_1_label,short_1_d2,short_2_id,short_2_view,short_2_label,short_2_d2,short_3_id,short_3_view,short_3_label,short_3_d2,full_1_id,full_1_view,full_1_label,full_1_d2,full_2_id,full_2_view,full_2_label,full_2_d2,full_3_id,full_3_view,full_3_label,full_3_d2
+966,orig,4,9,4,down right dr,675,down,9,695,1612,down,9,763,375,down,9,767,998,orig,4,263,929,orig,4,427,970,orig,4,454
+751,orig,9,4,9,right ur down,670,ur,4,856,1612,down,9,907,427,ur,4,915,665,orig,9,307,765,orig,9,382,715,orig,9,500
+75,orig,2,1,2,right down dr,113,right,2,738,1126,right,1,976,215,down,1,1053,51,orig,2,415,57,orig,2,578,77,orig,2,626
+966,left,4,9,4,dl orig down,675,dl,9,695,1612,dl,9,763,375,dl,9,767,998,left,4,263,929,left,4,427,970,left,4,454
+751,left,9,4,9,orig up dl,670,up,4,856,1612,dl,9,907,427,up,4,915,665,left,9,307,765,left,9,382,715,left,9,500
+75,left,2,1,2,orig dl down,113,orig,2,738,1126,orig,1,976,215,dl,1,1053,51,left,2,415,57,left,2,578,77,left,2,626
