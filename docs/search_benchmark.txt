@@ -1,0 +1,18 @@
+Linux x86_64 Python 3.12.16 NumPy 2.3.5 batch 3240 threads 1
+Libraries: [('openblas', '0.3.30', 'SkylakeX'), ('openblas', '0.3.30', 'SkylakeX'), ('openmp', None, None)]
+round 1: full=3280.007 short=1303.034 full64=514.192 full32=263.307 short32=212.738
+round 2: full=2865.039 short=1174.398 full64=336.216 full32=171.411 short32=158.436
+round 3: full=3027.980 short=833.818 full64=298.060 full32=167.241 short32=172.487
+round 4: full=2636.434 short=884.501 full64=336.156 full32=170.226 short32=172.977
+round 5: full=3001.550 short=1028.408 full64=294.022 full32=163.049 short32=219.259
+round 6: full=3126.988 short=984.539 full64=325.874 full32=171.884 short32=168.426
+round 7: full=2790.876 short=882.553 full64=311.351 full32=160.972 short32=265.329
+round 8: full=2672.328 short=926.379 full64=338.258 full32=161.583 short32=192.584
+round 9: full=3117.979 short=1045.308 full64=331.302 full32=244.593 short32=181.409
+round 10: full=2955.145 short=874.093 full64=294.048 full32=179.111 short32=167.552
+method,median_ms,min_ms,max_ms,errors
+full,2978.347,2636.434,3280.007,52
+short,955.459,833.818,1303.034,58
+full64,328.588,294.022,514.192,52
+full32,170.818,160.972,263.307,52
+short32,177.193,158.436,265.329,58

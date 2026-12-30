@@ -1,0 +1,4 @@
+Linux x86_64, Python 3.12.16, 3240 queries, 6 rounds, milliseconds per batch
+eight 12933 distances per query, median 2457.44 trials 2334.62, 2361.77, 2679.58, 2283.25, 3284.22, 2553.12
+top1 1446 distances per query, median 225.88 trials 219.21, 220.64, 231.11, 205.67, 265.03, 248.18
+top3 4320 distances per query, median 715.09 trials 713.38, 699.88, 716.80, 707.13, 758.12, 923.44
