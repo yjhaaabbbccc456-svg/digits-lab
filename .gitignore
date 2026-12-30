@@ -8,3 +8,5 @@ private/
 *.html
 *.pdf
 !docs/report.pdf
+
+!docs/lab.html
