@@ -228,7 +228,7 @@ function predictions(){
 function challengeState(){
   const s=state;
   active($('desk'),!s.challenge);active($('battle'),s.challenge);
-  $('challenge').hidden=$('score').hidden=!s.challenge;$('examples').hidden=s.challenge;
+  $('challenge').hidden=$('challengeInfo').hidden=!s.challenge;$('review').disabled=!s.rounds.length;$('examples').hidden=s.challenge;
   $('title').textContent=s.challenge?'人机挑战':'手写数字识别';
   $('subtitle').textContent=s.challenge?'猜错的模型越多，挑战越难':'同一张图，四种判断';
   $('labels').hidden=!!s.reveal;$('nextRound').hidden=$('outcome').hidden=!s.reveal;
@@ -243,10 +243,121 @@ function challengeState(){
 $('labels').innerHTML=Array.from({length:10},(_,k)=>'<button>'+k+'</button>').join('');
 bindTabs('labels',y=>{
   if(!state.challenge||state.reveal||!output||writing)return;
-  stop();const votes=output.map(r=>r.winner);
-  state.reveal={y,votes,wrong:votes.filter(x=>x!==y).length};
+  stop();state.reveal=snapshot(y);
   state.rounds.push(state.reveal);makeControls();refresh();
 });
+// A snapshot contains ordinary numbers only. Never save strokes outside this tab.
+function snapshot(y) {
+  const compact=items=>items.map(({winner,p})=>({winner,p:p.slice()}));
+  const votes=output.map(r=>r.winner);
+  return {y,votes,wrong:votes.filter(x=>x!==y).length,raw:raw.slice(),input:input.slice(),
+          settings:{...state.settings},before:compact(base),after:compact(output),
+          strokes:state.strokes.map(path=>path.map(p=>({...p})))};
+}
+function exportRounds(){
+  const fields=['round','label','model','original_prediction','prediction','correct','changed',
+    'angle','scale_percent','blur_sigma','noise','seed'];
+  for(const [name,n] of [['p',10],['original_pixel',64],['pixel',64]]){
+    for(let i=0;i<n;i++)fields.push(name+i);
+  }
+  const lines=[fields.join(',')];
+  state.rounds.forEach((r,index)=>{
+    const s=r.settings;
+    r.after.forEach(({winner,p},i)=>{
+      const first=r.before[i].winner;
+      lines.push([index+1,r.y,['knn','svm','forest','mlp'][i],first,winner,+(winner===r.y),
+        +(first!==winner),s.angle,s.scale,s.blur,s.noise,s.seed,...p,...r.raw,...r.input].join(','));
+    });
+  });
+  saveFile('digits-rounds.csv',lines.join('\n'));
+}
+let reviewFrame=0;
+$('modal').addEventListener('close',()=>{
+  cancelAnimationFrame(reviewFrame);
+  $('modal').classList.remove('reviewing');
+});
+function compareRounds(){
+  const rounds=state.rounds,n=rounds.length;
+  if(!n)return;
+  stop();currentBoard();drawPlot();
+  const scores=labels.map((m,i)=>{
+    const hits=rounds.filter(r=>r.votes[i]===r.y).length;
+    return '<div style="--tone:'+tones[i]+'"><span>'+m+'</span><strong>'+hits+' / '+n+'</strong>'+
+      '<div class="meter"><i style="width:'+100*hits/n+'%"></i></div></div>';
+  }).join('');
+  const options=rounds.map((r,i)=>new Option('第 '+(i+1)+' 轮 · 写 '+r.y+' · 错 '+r.wrong+' 个',i));
+  const split=rounds.filter(r=>new Set(r.votes).size>1).length;
+  const failed=rounds.filter(r=>r.wrong===4).length;
+  $('modal').classList.add('reviewing');
+  modal('挑战复盘 · '+n+' 轮',
+    '<div class="row reviewTools"><span>各模型答对次数　·　分歧 '+split+' 轮　·　全错 '+failed+' 轮</span>'+
+    '<button id="saveRounds">导出全部 CSV</button></div><div class="totals">'+scores+'</div>'+
+    '<div class="row reviewTools"><label>本轮 <select id="roundPick"></select></label>'+
+    '<label>对照 <select id="refPick"><option value="-1">本轮原始笔迹</option></select></label>'+
+    '<button id="trace">▷ 回放笔迹</button></div><div id="compareBox"></div>'+
+    '<small>✓ 与自报标签一致，× 与标签不符。显示预测类别及其占比，KNN 使用票数占比。各模型的数值不可直接比较。刷新页面或重新计分将清除记录。</small>');
+  $('modal').scrollTop=0;
+  for(const option of options){
+    $('roundPick').add(option);
+    $('refPick').add(option.cloneNode(true));
+  }
+  $('roundPick').value=n-1;
+  $('saveRounds').onclick=exportRounds;
+  const drawReview=()=>{
+    cancelAnimationFrame(reviewFrame);
+    const k=+$('roundPick').value,r=rounds[k];
+    for(const option of $('refPick').options)option.disabled=+option.value===k;
+    if(+$('refPick').value===k)$('refPick').value=-1;
+    const j=+$('refPick').value,other=rounds[j],original=j===-1;
+    const ref=original?r.before:other.after,refInput=original?r.raw:other.input;
+    const refLabel=original?r.y:other.y;
+    const changedPixels=refInput.filter((v,i)=>v!==r.input[i]).length;
+    const flips=ref.filter((v,i)=>v.winner!==r.votes[i]).length;
+    const imageCell=(id,title,info)=>'<div><canvas width="256" height="256" id="'+id+'" aria-label="'+title+'"></canvas>'+
+      '<div><b>'+title+'</b><small>'+info+'</small></div></div>';
+    const params=s=>[s.angle+'°',s.scale+'%','σ '+s.blur,'噪声 ±'+s.noise].join(' · ');
+    const prediction=(model,label)=>{
+      const d=model.winner;
+      return '<span class="guess"><b class="'+(d===label?'live':'warning')+'">'+d+(d===label?' ✓':' ×')+'</b>'+
+        '<small>'+pct(model.p[d])+'</small></span>';
+    };
+    const line=labels.map((m,i)=>{
+      const a=ref[i],b=r.after[i],match=a.winner===refLabel,right=b.winner===r.y;
+      let detail=a.winner===b.winner?'不变':'改判';
+      if(refLabel===r.y&&match!==right)detail=right?'错 → 对':'对 → 错';
+      return '<tr><th scope="row" style="color:'+tones[i]+'">'+m+'</th><td>'+prediction(a,refLabel)+
+        '</td><td>'+prediction(b,r.y)+'</td><td>'+detail+'</td></tr>';
+    }).join('');
+    const note=original?(changedPixels?'同一笔迹，左侧保留原始灰度。':'本轮灰度没有变化。可尝试加噪或缩小后再判分。'):
+      refLabel===r.y?'两轮标签相同，书写方式和扰动可能同时变化。':'两轮标签不同，只比较输出，不据此判断优劣。';
+    const left=original?'原始输入':'第 '+(j+1)+' 轮',right='第 '+(k+1)+' 轮';
+    $('compareBox').innerHTML='<div class="reviewImages">'+
+      imageCell('originalTrace','原笔迹 · '+r.y,r.strokes.length+' 笔')+
+      imageCell('referenceImage',left+' · 标签 '+refLabel,original?'未加扰动':params(other.settings))+
+      imageCell('roundImage',right+' · 标签 '+r.y,params(r.settings))+'</div>'+
+      '<p id="delta" role="status">'+changedPixels+' / 64 格不同　·　'+flips+' 个模型改变预测。'+note+'</p>'+
+      '<table class="reviewTable"><thead><tr><th>模型</th><th>'+left+'</th><th>'+right+'</th><th>变化</th></tr></thead><tbody>'+line+'</tbody></table>';
+    matrix(ctx('referenceImage'),refInput,0,0,256);
+    matrix(ctx('roundImage'),r.input,0,0,256);
+    const paint=cut=>{
+      const pen=ctx('originalTrace');pen.clearRect(0,0,256,256);ink(pen,r.strokes,256,cut,mint);
+    };
+    paint(Infinity);
+    $('trace').onclick=()=>{
+      cancelAnimationFrame(reviewFrame);
+      const t0=performance.now(),end=r.strokes.at(-1).at(-1).t;
+      function replay(now){
+        const f=clamp((now-t0)/clamp(end,750,6000));
+        paint(end*f);
+        if(f<1)reviewFrame=requestAnimationFrame(replay);
+      }
+      reviewFrame=requestAnimationFrame(replay);
+    };
+  };
+  $('roundPick').onchange=$('refPick').onchange=drawReview;
+  drawReview();
+}
+$('review').onclick=compareRounds;
 function deskMode(challenge){
   if(state.challenge===challenge)return;
   state.challenge=challenge;choose(challenge?null:state.last??data.start);selectTab(0);

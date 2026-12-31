@@ -100,6 +100,30 @@ dialog::backdrop{background:#020710c7}dialog .top{padding-bottom:15px}dialog p{l
   #notes{padding-top:5px;font-size:12px;line-height:1.45}.statusLine{padding-block:7px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+#challengeInfo{flex-wrap:wrap}#review{color:var(--a);border-color:#336b68}
+dialog.reviewing{width:min(94vw,940px)}.reviewTools{color:#bed0e1;flex-wrap:wrap;gap:7px;font-size:13px}
+.reviewTools label{display:flex;align-items:center;gap:7px}.reviewTools select,.reviewTools button{font-size:13px}
+.totals{margin:10px 0 16px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.totals>div{padding:10px 12px;background:#162638;border:1px solid var(--line);border-radius:9px}
+.totals span{font-size:13px;color:var(--tone)}.totals strong{float:right;font:600 15px var(--mono)}
+.meter{height:4px;border-radius:4px;background:#0a111b;margin-top:10px}.meter i{height:100%;display:block;background:var(--tone);border-radius:4px}
+.reviewImages{display:grid;grid-template-columns:.8fr 1fr 1fr;gap:9px;margin-top:13px}
+.reviewImages>div{display:flex;align-items:center;gap:10px;padding:10px;background:#081523;border-radius:10px}
+.reviewImages canvas{width:clamp(68px,12vh,114px);background:#06101b;border-radius:7px}
+.reviewImages small{display:block;margin-top:5px}#delta{font-size:13px;color:#aad8df}
+.reviewTable{border-collapse:collapse;width:100%;text-align:center;margin-bottom:9px;font-size:14px}
+.reviewTable td,.reviewTable th{padding:7px 2px;border-bottom:1px solid var(--line)}
+.reviewTable th:first-child{text-align:left}.reviewTable thead{background:#182b3b;color:#bbcfe2}
+.reviewTable thead th:first-child{padding-left:9px}.guess{display:inline-flex;align-items:center;gap:14px;font:600 16px var(--mono)}
+.guess small{min-width:7ch;text-align:right}.reviewTable td:last-child{font-size:12px}
+@media(max-width:800px){
+  .reviewImages>div{flex-direction:column;text-align:center;padding:7px 2px;gap:3px}
+  .reviewImages{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.reviewImages canvas{width:min(100%,85px)}
+  .reviewImages b,.reviewImages small{font-size:11px}.reviewing{padding:12px}
+  .totals{grid-template-columns:repeat(2,1fr);gap:4px}.totals>div{padding:7px}
+  .reviewTable{font-size:12px}.guess{flex-direction:column;gap:1px;font-size:14px}.guess small{font-size:11px;text-align:center}
+  .reviewTools select{max-width:65vw}#challengeInfo{gap:5px;font-size:12px}
+}
 </style>
 </head>
 <body>
@@ -111,7 +135,7 @@ dialog::backdrop{background:#020710c7}dialog .top{padding-bottom:15px}dialog p{l
 <main class="wrap">
 <div class="bar row"><div class="flex"><h1 id="title">手写数字识别</h1><span class="titleStatus muted" id="subtitle">同一张图，四种判断</span></div>
 <div id="examples" class="cluster"><select id="sample" aria-label="测试样本"></select><button id="random">换一张</button><button id="mistake">分歧样本</button><button id="write" class="primary">＋ 手写</button></div>
-<div id="score" hidden></div></div>
+<div id="challengeInfo" class="flex" hidden><div id="score" aria-live="polite"></div><button id="review">挑战复盘</button></div></div>
 <section id="challenge" class="row" hidden><div><h3>写一个让模型犯难的数字，再揭晓答案</h3><small id="rule">每张手写图只计一次。选出你本来想写的数字。</small><p id="outcome" hidden></p></div><div id="labels"></div><div class="cluster" id="nextRound" hidden><button id="again" class="primary">下一轮</button><button id="restart">重新计分</button></div></section>
 <div class="layout">
 <section class="panel inputPane">
