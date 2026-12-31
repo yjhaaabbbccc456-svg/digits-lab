@@ -100,6 +100,30 @@ dialog::backdrop{background:#020710c7}dialog .top{padding-bottom:15px}dialog p{l
   #notes{padding-top:5px;font-size:12px;line-height:1.45}.statusLine{padding-block:7px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+#challengeInfo{flex-wrap:wrap}#review{color:var(--a);border-color:#336b68}
+dialog.reviewing{width:min(94vw,940px)}.reviewTools{color:#bed0e1;flex-wrap:wrap;gap:7px;font-size:13px}
+.reviewTools label{display:flex;align-items:center;gap:7px}.reviewTools select,.reviewTools button{font-size:13px}
+.totals{margin:10px 0 16px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.totals>div{padding:10px 12px;background:#162638;border:1px solid var(--line);border-radius:9px}
+.totals span{font-size:13px;color:var(--tone)}.totals strong{float:right;font:600 15px var(--mono)}
+.meter{height:4px;border-radius:4px;background:#0a111b;margin-top:10px}.meter i{height:100%;display:block;background:var(--tone);border-radius:4px}
+.reviewImages{display:grid;grid-template-columns:.8fr 1fr 1fr;gap:9px;margin-top:13px}
+.reviewImages>div{display:flex;align-items:center;gap:10px;padding:10px;background:#081523;border-radius:10px}
+.reviewImages canvas{width:clamp(68px,12vh,114px);background:#06101b;border-radius:7px}
+.reviewImages small{display:block;margin-top:5px}#delta{font-size:13px;color:#aad8df}
+.reviewTable{border-collapse:collapse;width:100%;text-align:center;margin-bottom:9px;font-size:14px}
+.reviewTable td,.reviewTable th{padding:7px 2px;border-bottom:1px solid var(--line)}
+.reviewTable th:first-child{text-align:left}.reviewTable thead{background:#182b3b;color:#bbcfe2}
+.reviewTable thead th:first-child{padding-left:9px}.guess{display:inline-flex;align-items:center;gap:14px;font:600 16px var(--mono)}
+.guess small{min-width:7ch;text-align:right}.reviewTable td:last-child{font-size:12px}
+@media(max-width:800px){
+  .reviewImages>div{flex-direction:column;text-align:center;padding:7px 2px;gap:3px}
+  .reviewImages{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.reviewImages canvas{width:min(100%,85px)}
+  .reviewImages b,.reviewImages small{font-size:11px}.reviewing{padding:12px}
+  .totals{grid-template-columns:repeat(2,1fr);gap:4px}.totals>div{padding:7px}
+  .reviewTable{font-size:12px}.guess{flex-direction:column;gap:1px;font-size:14px}.guess small{font-size:11px;text-align:center}
+  .reviewTools select{max-width:65vw}#challengeInfo{gap:5px;font-size:12px}
+}
 </style>
 </head>
 <body>
@@ -111,7 +135,7 @@ dialog::backdrop{background:#020710c7}dialog .top{padding-bottom:15px}dialog p{l
 <main class="wrap">
 <div class="bar row"><div class="flex"><h1 id="title">手写数字识别</h1><span class="titleStatus muted" id="subtitle">同一张图，四种判断</span></div>
 <div id="examples" class="cluster"><select id="sample" aria-label="测试样本"></select><button id="random">换一张</button><button id="mistake">分歧样本</button><button id="write" class="primary">＋ 手写</button></div>
-<div id="score" hidden></div></div>
+<div id="challengeInfo" class="flex" hidden><div id="score" aria-live="polite"></div><button id="review">挑战复盘</button></div></div>
 <section id="challenge" class="row" hidden><div><h3>写一个让模型犯难的数字，再揭晓答案</h3><small id="rule">每张手写图只计一次。选出你本来想写的数字。</small><p id="outcome" hidden></p></div><div id="labels"></div><div class="cluster" id="nextRound" hidden><button id="again" class="primary">下一轮</button><button id="restart">重新计分</button></div></section>
 <div class="layout">
 <section class="panel inputPane">
@@ -694,7 +718,7 @@ function predictions(){
 function challengeState(){
   const s=state;
   active($('desk'),!s.challenge);active($('battle'),s.challenge);
-  $('challenge').hidden=$('score').hidden=!s.challenge;$('examples').hidden=s.challenge;
+  $('challenge').hidden=$('challengeInfo').hidden=!s.challenge;$('review').disabled=!s.rounds.length;$('examples').hidden=s.challenge;
   $('title').textContent=s.challenge?'人机挑战':'手写数字识别';
   $('subtitle').textContent=s.challenge?'猜错的模型越多，挑战越难':'同一张图，四种判断';
   $('labels').hidden=!!s.reveal;$('nextRound').hidden=$('outcome').hidden=!s.reveal;
@@ -709,10 +733,121 @@ function challengeState(){
 $('labels').innerHTML=Array.from({length:10},(_,k)=>'<button>'+k+'</button>').join('');
 bindTabs('labels',y=>{
   if(!state.challenge||state.reveal||!output||writing)return;
-  stop();const votes=output.map(r=>r.winner);
-  state.reveal={y,votes,wrong:votes.filter(x=>x!==y).length};
+  stop();state.reveal=snapshot(y);
   state.rounds.push(state.reveal);makeControls();refresh();
 });
+// A snapshot contains ordinary numbers only. Never save strokes outside this tab.
+function snapshot(y) {
+  const compact=items=>items.map(({winner,p})=>({winner,p:p.slice()}));
+  const votes=output.map(r=>r.winner);
+  return {y,votes,wrong:votes.filter(x=>x!==y).length,raw:raw.slice(),input:input.slice(),
+          settings:{...state.settings},before:compact(base),after:compact(output),
+          strokes:state.strokes.map(path=>path.map(p=>({...p})))};
+}
+function exportRounds(){
+  const fields=['round','label','model','original_prediction','prediction','correct','changed',
+    'angle','scale_percent','blur_sigma','noise','seed'];
+  for(const [name,n] of [['p',10],['original_pixel',64],['pixel',64]]){
+    for(let i=0;i<n;i++)fields.push(name+i);
+  }
+  const lines=[fields.join(',')];
+  state.rounds.forEach((r,index)=>{
+    const s=r.settings;
+    r.after.forEach(({winner,p},i)=>{
+      const first=r.before[i].winner;
+      lines.push([index+1,r.y,['knn','svm','forest','mlp'][i],first,winner,+(winner===r.y),
+        +(first!==winner),s.angle,s.scale,s.blur,s.noise,s.seed,...p,...r.raw,...r.input].join(','));
+    });
+  });
+  saveFile('digits-rounds.csv',lines.join('\n'));
+}
+let reviewFrame=0;
+$('modal').addEventListener('close',()=>{
+  cancelAnimationFrame(reviewFrame);
+  $('modal').classList.remove('reviewing');
+});
+function compareRounds(){
+  const rounds=state.rounds,n=rounds.length;
+  if(!n)return;
+  stop();currentBoard();drawPlot();
+  const scores=labels.map((m,i)=>{
+    const hits=rounds.filter(r=>r.votes[i]===r.y).length;
+    return '<div style="--tone:'+tones[i]+'"><span>'+m+'</span><strong>'+hits+' / '+n+'</strong>'+
+      '<div class="meter"><i style="width:'+100*hits/n+'%"></i></div></div>';
+  }).join('');
+  const options=rounds.map((r,i)=>new Option('第 '+(i+1)+' 轮 · 写 '+r.y+' · 错 '+r.wrong+' 个',i));
+  const split=rounds.filter(r=>new Set(r.votes).size>1).length;
+  const failed=rounds.filter(r=>r.wrong===4).length;
+  $('modal').classList.add('reviewing');
+  modal('挑战复盘 · '+n+' 轮',
+    '<div class="row reviewTools"><span>各模型答对次数　·　分歧 '+split+' 轮　·　全错 '+failed+' 轮</span>'+
+    '<button id="saveRounds">导出全部 CSV</button></div><div class="totals">'+scores+'</div>'+
+    '<div class="row reviewTools"><label>本轮 <select id="roundPick"></select></label>'+
+    '<label>对照 <select id="refPick"><option value="-1">本轮原始笔迹</option></select></label>'+
+    '<button id="trace">▷ 回放笔迹</button></div><div id="compareBox"></div>'+
+    '<small>✓ 与自报标签一致，× 与标签不符。显示预测类别及其占比，KNN 使用票数占比。各模型的数值不可直接比较。刷新页面或重新计分将清除记录。</small>');
+  $('modal').scrollTop=0;
+  for(const option of options){
+    $('roundPick').add(option);
+    $('refPick').add(option.cloneNode(true));
+  }
+  $('roundPick').value=n-1;
+  $('saveRounds').onclick=exportRounds;
+  const drawReview=()=>{
+    cancelAnimationFrame(reviewFrame);
+    const k=+$('roundPick').value,r=rounds[k];
+    for(const option of $('refPick').options)option.disabled=+option.value===k;
+    if(+$('refPick').value===k)$('refPick').value=-1;
+    const j=+$('refPick').value,other=rounds[j],original=j===-1;
+    const ref=original?r.before:other.after,refInput=original?r.raw:other.input;
+    const refLabel=original?r.y:other.y;
+    const changedPixels=refInput.filter((v,i)=>v!==r.input[i]).length;
+    const flips=ref.filter((v,i)=>v.winner!==r.votes[i]).length;
+    const imageCell=(id,title,info)=>'<div><canvas width="256" height="256" id="'+id+'" aria-label="'+title+'"></canvas>'+
+      '<div><b>'+title+'</b><small>'+info+'</small></div></div>';
+    const params=s=>[s.angle+'°',s.scale+'%','σ '+s.blur,'噪声 ±'+s.noise].join(' · ');
+    const prediction=(model,label)=>{
+      const d=model.winner;
+      return '<span class="guess"><b class="'+(d===label?'live':'warning')+'">'+d+(d===label?' ✓':' ×')+'</b>'+
+        '<small>'+pct(model.p[d])+'</small></span>';
+    };
+    const line=labels.map((m,i)=>{
+      const a=ref[i],b=r.after[i],match=a.winner===refLabel,right=b.winner===r.y;
+      let detail=a.winner===b.winner?'不变':'改判';
+      if(refLabel===r.y&&match!==right)detail=right?'错 → 对':'对 → 错';
+      return '<tr><th scope="row" style="color:'+tones[i]+'">'+m+'</th><td>'+prediction(a,refLabel)+
+        '</td><td>'+prediction(b,r.y)+'</td><td>'+detail+'</td></tr>';
+    }).join('');
+    const note=original?(changedPixels?'同一笔迹，左侧保留原始灰度。':'本轮灰度没有变化。可尝试加噪或缩小后再判分。'):
+      refLabel===r.y?'两轮标签相同，书写方式和扰动可能同时变化。':'两轮标签不同，只比较输出，不据此判断优劣。';
+    const left=original?'原始输入':'第 '+(j+1)+' 轮',right='第 '+(k+1)+' 轮';
+    $('compareBox').innerHTML='<div class="reviewImages">'+
+      imageCell('originalTrace','原笔迹 · '+r.y,r.strokes.length+' 笔')+
+      imageCell('referenceImage',left+' · 标签 '+refLabel,original?'未加扰动':params(other.settings))+
+      imageCell('roundImage',right+' · 标签 '+r.y,params(r.settings))+'</div>'+
+      '<p id="delta" role="status">'+changedPixels+' / 64 格不同　·　'+flips+' 个模型改变预测。'+note+'</p>'+
+      '<table class="reviewTable"><thead><tr><th>模型</th><th>'+left+'</th><th>'+right+'</th><th>变化</th></tr></thead><tbody>'+line+'</tbody></table>';
+    matrix(ctx('referenceImage'),refInput,0,0,256);
+    matrix(ctx('roundImage'),r.input,0,0,256);
+    const paint=cut=>{
+      const pen=ctx('originalTrace');pen.clearRect(0,0,256,256);ink(pen,r.strokes,256,cut,mint);
+    };
+    paint(Infinity);
+    $('trace').onclick=()=>{
+      cancelAnimationFrame(reviewFrame);
+      const t0=performance.now(),end=r.strokes.at(-1).at(-1).t;
+      function replay(now){
+        const f=clamp((now-t0)/clamp(end,750,6000));
+        paint(end*f);
+        if(f<1)reviewFrame=requestAnimationFrame(replay);
+      }
+      reviewFrame=requestAnimationFrame(replay);
+    };
+  };
+  $('roundPick').onchange=$('refPick').onchange=drawReview;
+  drawReview();
+}
+$('review').onclick=compareRounds;
 function deskMode(challenge){
   if(state.challenge===challenge)return;
   state.challenge=challenge;choose(challenge?null:state.last??data.start);selectTab(0);
